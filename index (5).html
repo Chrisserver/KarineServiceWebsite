@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>[Her Name]</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root { --blue:#2F5F9E; --mist:#DCE6F4; --ink:#14213D; --bg:#F7F9FC; --line:#B9CAE3; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { background:var(--bg); color:var(--ink); font:300 1rem/1.6 "Jost","Helvetica Neue",Arial,sans-serif; min-height:100dvh; overflow-x:hidden; }
+  body::before { content:""; position:fixed; left:50%; bottom:-52vmin; width:130vmin; height:90vmin; transform:translateX(-50%); border-radius:50%; background:var(--mist); z-index:0; }
+  .wrap { position:relative; z-index:1; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:2rem 1.5rem 8rem; }
+  body.on .wrap { justify-content:flex-start; }
+  section { width:100%; max-width:38rem; }
+  nav { display:none; gap:1.5rem; align-items:center; flex-wrap:wrap; justify-content:center; margin-bottom:2.5rem; }
+  body.on nav { display:flex; }
+  nav a { color:var(--ink); text-decoration:none; border-bottom:1px solid transparent; }
+  nav a.cur { color:var(--blue); border-color:var(--blue); }
+  input, textarea { font:inherit; color:inherit; background:transparent; border:0; width:100%; padding:.4rem 0; text-align:inherit; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, nav a:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
+  #title { font-family:"Fraunces",Georgia,"Times New Roman",serif; font-weight:300; font-size:clamp(2.4rem,11vw,5.5rem); line-height:1.1; text-align:center; }
+  #tag { color:var(--blue); font-size:1.15rem; font-weight:400; text-align:center; }
+  input:not([readonly]), textarea { border-bottom:1px solid var(--line); }
+  textarea { border:1px solid var(--line); border-radius:.5rem; padding:.75rem; background:rgba(255,255,255,.75); resize:vertical; text-align:left; }
+  #msg { margin-top:1.5rem; min-height:9rem; }
+  h2 { font-family:"Fraunces",Georgia,serif; font-weight:300; font-size:2rem; margin:0 0 1.5rem; }
+  .item { text-align:left; margin-bottom:1.75rem; padding-bottom:1.25rem; border-bottom:1px solid var(--line); }
+  .item input { font-weight:400; font-size:1.15rem; margin-bottom:.5rem; }
+  .item small { color:var(--blue); margin-right:1rem; }
+  button { font:inherit; color:var(--blue); background:none; border:1px solid var(--blue); border-radius:2rem; padding:.35rem 1.1rem; cursor:pointer; }
+  .item button { border:0; padding:.35rem 0; }
+  .note { position:absolute; left:50%; bottom:2.5rem; transform:translateX(-50%); width:min(32ch,calc(100% - 3rem)); margin:0; }
+  .note span { display:block; margin-top:.4rem; color:var(--blue); }
+  #st { position:fixed; right:1rem; bottom:.75rem; z-index:2; margin:0; font-size:.9rem; color:var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a href="#home">Home</a><a href="#notebook">Notebook</a><a href="#lessons">Lessons</a>
+    <button id="lock" type="button">Lock this device</button>
+  </nav>
+
+  <section id="home">
+    <h1><input id="title" value="[Her Name]" readonly tabindex="-1" aria-label="Title"></h1>
+    <input id="tag" value="Coming soon." readonly tabindex="-1" aria-label="Tagline">
+    <textarea id="msg" placeholder="Write whatever is true today." hidden aria-label="Your message"></textarea>
+    <p class="note">Built with love for [Her Name], for whenever you’re ready.<span>— Chris</span></p>
+  </section>
+
+  <section id="notebook" hidden>
+    <h2>Notebook</h2>
+    <p><button class="add" type="button">New entry</button></p>
+    <div class="list"></div>
+  </section>
+
+  <section id="lessons" hidden>
+    <h2>Lessons</h2>
+    <p><button class="add" type="button">New lesson</button></p>
+    <div class="list"></div>
+  </section>
+  <p id="st" role="status"></p>
+</div>
+
+<script>
+/* Set this to the private repo that holds her data. Never put a token in this file. */
+const REPO = "OWNER/REPO", FILE = "data.json", BRANCH = "main";
+const API = "https://api.github.com/repos/" + REPO + "/contents/" + FILE;
+const $ = s => document.querySelector(s);
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const D = { title: $("#title").value, tag: $("#tag").value };
+let token, sha = null, timer = null;
+let data = { home: { title: "", tag: "", msg: "" }, notebook: [], lessons: [] };
+
+const status = t => { $("#st").textContent = t; };
+const enc = s => btoa(unescape(encodeURIComponent(s)));
+const dec = b => decodeURIComponent(escape(atob(b.replace(/\n/g, ""))));
+const gh = (o = {}) => fetch(API + (o.method ? "" : "?ref=" + BRANCH), {
+  ...o, headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }
+});
+
+async function load() {
+  try {
+    const r = await gh();
+    if (r.status === 401) { store.del("t"); token = null; return; }
+    if (!r.ok) { status("Nothing saved yet."); return; }
+    const j = await r.json();
+    sha = j.sha;
+    data = { ...data, ...JSON.parse(dec(j.content)) };
+  } catch (e) { status("Offline."); }
+}
+
+function queue() { status("Saving…"); clearTimeout(timer); timer = setTimeout(save, 1200); }
+
+async function save(retry = true) {
+  try {
+    const body = { message: "Update", branch: BRANCH, content: enc(JSON.stringify(data, null, 1)) };
+    if (sha) body.sha = sha;
+    const r = await gh({ method: "PUT", body: JSON.stringify(body) });
+    if (r.ok) { sha = (await r.json()).content.sha; status("Saved"); return; }
+    if (retry && (r.status === 409 || r.status === 422)) {
+      const g = await gh();
+      if (g.ok) { sha = (await g.json()).sha; return save(false); }
+    }
+    status("Couldn’t save. It will try again on your next edit.");
+  } catch (e) { status("Offline. It will try again on your next edit."); }
+}
+
+function list(key, el, ph) {
+  el.innerHTML = "";
+  data[key].forEach((it, i) => {
+    const d = document.createElement("div");
+    d.className = "item";
+    d.innerHTML = '<input placeholder="' + ph + '"><textarea rows="5" placeholder="Write here…"></textarea><small></small><button type="button">Delete</button>';
+    const [a, b, s, x] = d.children;
+    a.value = it.t; b.value = it.b; s.textContent = it.d;
+    a.oninput = () => { it.t = a.value; queue(); };
+    b.oninput = () => { it.b = b.value; queue(); };
+    x.onclick = () => { if (confirm("Delete this?")) { data[key].splice(i, 1); list(key, el, ph); queue(); } };
+    el.append(d);
+  });
+}
+
+function render() {
+  const on = !!token, h = data.home;
+  document.body.classList.toggle("on", on);
+  $("#title").value = (on && h.title) || D.title;
+  $("#tag").value = (on && h.tag) || D.tag;
+  $("#title").readOnly = $("#tag").readOnly = !on;
+  $("#title").tabIndex = $("#tag").tabIndex = on ? 0 : -1;
+  $("#msg").hidden = !on; $("#msg").value = on ? h.msg : "";
+  if (on) {
+    list("notebook", $("#notebook .list"), "Title");
+    list("lessons", $("#lessons .list"), "Lesson title");
+  }
+}
+
+function route() {
+  const v = location.hash.slice(1);
+  const id = token && ["notebook", "lessons"].includes(v) ? v : "home";
+  document.querySelectorAll("section").forEach(s => { s.hidden = s.id !== id; });
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("cur", a.hash === "#" + id));
+}
+
+$("#title").oninput = e => { data.home.title = e.target.value; queue(); };
+$("#tag").oninput = e => { data.home.tag = e.target.value; queue(); };
+$("#msg").oninput = e => { data.home.msg = e.target.value; queue(); };
+document.querySelectorAll(".add").forEach(b => b.onclick = () => {
+  const key = b.closest("section").id;
+  data[key].unshift({ t: "", b: "", d: new Date().toISOString().slice(0, 10) });
+  render(); queue();
+});
+$("#lock").onclick = () => { store.del("t"); location.hash = ""; location.reload(); };
+addEventListener("hashchange", route);
+
+(async () => {
+  const m = location.hash.match(/^#k=(.+)$/);
+  if (m) { store.set("t", m[1]); history.replaceState(null, "", location.pathname); }
+  else if (location.hash === "#unlock") {
+    const k = prompt("Paste your access key");
+    history.replaceState(null, "", location.pathname);
+    if (k) store.set("t", k.trim());
+  }
+  token = store.get("t");
+  if (token) await load();
+  render(); route();
+})();
+</script>
+</body>
+</html>
