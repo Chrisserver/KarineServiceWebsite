@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>[Her Name]</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root { --blue:#2F5F9E; --mist:#DCE6F4; --ink:#14213D; --bg:#F7F9FC; --line:#B9CAE3; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { background:var(--bg); color:var(--ink); font:300 1rem/1.6 "Jost","Helvetica Neue",Arial,sans-serif; min-height:100dvh; overflow-x:hidden; }
+  body::before { content:""; position:fixed; left:50%; bottom:-52vmin; width:130vmin; height:90vmin; transform:translateX(-50%); border-radius:50%; background:var(--mist); z-index:0; }
+  .wrap { position:relative; z-index:1; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4.5rem 1.5rem 8rem; }
+  section { width:100%; max-width:38rem; }
+  #notes, #lessons { align-self:center; text-align:left; }
+  h2, #title { font-family:"Fraunces",Georgia,"Times New Roman",serif; font-weight:300; }
+  h2 { font-size:2rem; margin:0 0 1.5rem; text-align:center; }
+  input, textarea { font:inherit; color:inherit; background:transparent; border:0; width:100%; padding:.4rem 0; text-align:inherit; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
+  #title { font-size:clamp(2.4rem,11vw,5.5rem); line-height:1.1; text-align:center; }
+  #tag { color:var(--blue); font-size:1.15rem; font-weight:400; text-align:center; }
+  input:not([readonly]), textarea { border-bottom:1px solid var(--line); }
+  textarea { border:1px solid var(--line); border-radius:.5rem; padding:.75rem; background:rgba(255,255,255,.75); resize:vertical; text-align:left; }
+  #msg { margin-top:1.5rem; min-height:9rem; }
+  #msgv { margin:1.5rem auto 0; max-width:34rem; white-space:pre-wrap; }
+  .item { margin-bottom:1.75rem; padding-bottom:1.25rem; border-bottom:1px solid var(--line); }
+  .item h3 { margin:0; font-weight:400; font-size:1.2rem; }
+  .item p { margin:.4rem 0; white-space:pre-wrap; }
+  .item input { font-weight:400; font-size:1.15rem; margin-bottom:.5rem; }
+  .item small { color:var(--blue); margin-right:1rem; }
+  button { font:inherit; color:var(--blue); background:none; border:1px solid var(--blue); border-radius:2rem; padding:.35rem 1.1rem; cursor:pointer; }
+  .item button { border:0; padding:.35rem 0; }
+  .note { position:absolute; left:50%; bottom:2.5rem; transform:translateX(-50%); width:min(32ch,calc(100% - 3rem)); margin:0; }
+  .note span { display:block; margin-top:.4rem; color:var(--blue); }
+  #st { position:fixed; right:1rem; bottom:.75rem; z-index:2; margin:0; font-size:.9rem; color:var(--blue); }
+  #burger { position:fixed; top:.9rem; right:.9rem; z-index:5; width:2.75rem; height:2.75rem; padding:0; border:0; display:grid; place-content:center; gap:5px; }
+  #burger span { display:block; width:22px; height:2px; background:var(--blue); }
+  #menu { position:fixed; z-index:4; top:0; right:0; bottom:0; width:min(17rem,80vw); background:#fff; border-left:1px solid var(--line); padding:5rem 1.75rem 2rem; display:flex; flex-direction:column; gap:1.25rem; align-items:flex-start; }
+  #menu[hidden] { display:none; }
+  #menu a { color:var(--ink); text-decoration:none; font-size:1.25rem; }
+  #menu a.cur { color:var(--blue); }
+  #menu button { margin-top:1rem; }
+  dialog { border:1px solid var(--line); border-radius:.75rem; background:#fff; color:var(--ink); width:min(22rem,90vw); padding:1.5rem; }
+  dialog input { border-bottom:1px solid var(--line); margin:.5rem 0 1rem; }
+  dialog p { margin:0 0 .5rem; }
+</style>
+</head>
+<body>
+<button id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+<aside id="menu" hidden>
+  <a href="#home">Home</a><a href="#notes">Notes</a><a href="#lessons">Lessons</a>
+  <button id="edit" type="button">Edit</button>
+</aside>
+
+<div class="wrap">
+  <section id="home">
+    <h1><input id="title" value="[Her Name]" readonly tabindex="-1" aria-label="Title"></h1>
+    <input id="tag" value="Coming soon." readonly tabindex="-1" aria-label="Tagline">
+    <p id="msgv"></p>
+    <textarea id="msg" placeholder="Write whatever is true today." hidden aria-label="Your message"></textarea>
+    <p class="note">Built with love for [Her Name], for whenever you’re ready.<span>— Chris</span></p>
+  </section>
+  <section id="notes" hidden>
+    <h2>Notes</h2>
+    <p class="addp" hidden style="text-align:center"><button class="add" type="button">New note</button></p>
+    <div class="list"></div>
+  </section>
+  <section id="lessons" hidden>
+    <h2>Lessons</h2>
+    <p class="addp" hidden style="text-align:center"><button class="add" type="button">New lesson</button></p>
+    <div class="list"></div>
+  </section>
+  <p id="st" role="status"></p>
+</div>
+
+<dialog id="dlg">
+  <p id="q">Your email</p>
+  <input id="em" type="email" autocomplete="email" aria-label="Email">
+  <input id="cd" inputmode="numeric" autocomplete="one-time-code" aria-label="Code" hidden>
+  <p id="dm"></p>
+  <button id="go" type="button">Send code</button> <button id="x" type="button">Cancel</button>
+</dialog>
+
+<script>
+/* Set this to your Cloudflare Worker address. No secret belongs in this file. */
+const API = "https://YOUR-WORKER.workers.dev";
+const $ = s => document.querySelector(s);
+const ls = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const D = { title: "[Her Name]", tag: "Coming soon." };
+let data = { home: {}, notes: [], lessons: [] }, token = ls.get("s"), timer = null, email = "", step = 1;
+const say = t => { $("#st").textContent = t; };
+
+async function api(path, body, auth) {
+  try {
+    const h = { "Content-Type": "application/json" };
+    if (auth && token) h.Authorization = "Bearer " + token;
+    const r = await fetch(API + path, { method: body ? "POST" : "GET", headers: h, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401 && auth) { ls.del("s"); token = null; render(); say("Session ended. Sign in again."); return null; }
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+
+function queue() {
+  say("Saving…"); clearTimeout(timer);
+  timer = setTimeout(async () => {
+    const r = await api("/save", data, true);
+    if (token) say(r ? "Saved" : "Couldn’t save.");
+  }, 1200);
+}
+
+function list(key, el, ph) {
+  el.innerHTML = "";
+  if (!data[key].length && !token) { el.style.textAlign = "center"; el.textContent = "Nothing here yet."; return; }
+  el.style.textAlign = "";
+  data[key].forEach((it, i) => {
+    const d = document.createElement("div");
+    d.className = "item";
+    if (!token) {
+      const h = document.createElement("h3"), p = document.createElement("p"), s = document.createElement("small");
+      h.textContent = it.t; p.textContent = it.b; s.textContent = it.d;
+      d.append(h, p, s); el.append(d); return;
+    }
+    d.innerHTML = '<input placeholder="' + ph + '"><textarea rows="5" placeholder="Write here…"></textarea><small></small><button type="button">Delete</button>';
+    const [a, b, s, x] = d.children;
+    a.value = it.t; b.value = it.b; s.textContent = it.d;
+    a.oninput = () => { it.t = a.value; queue(); };
+    b.oninput = () => { it.b = b.value; queue(); };
+    x.onclick = () => { if (confirm("Delete this?")) { data[key].splice(i, 1); list(key, el, ph); queue(); } };
+    el.append(d);
+  });
+}
+
+function render() {
+  const on = !!token, h = data.home;
+  $("#title").value = h.title || D.title;
+  $("#tag").value = h.tag || D.tag;
+  $("#title").readOnly = $("#tag").readOnly = !on;
+  $("#title").tabIndex = $("#tag").tabIndex = on ? 0 : -1;
+  $("#msg").hidden = !on; $("#msg").value = h.msg || "";
+  $("#msgv").hidden = on; $("#msgv").textContent = h.msg || "";
+  document.querySelectorAll(".addp").forEach(p => { p.hidden = !on; });
+  list("notes", $("#notes .list"), "Title");
+  list("lessons", $("#lessons .list"), "Lesson title");
+  $("#edit").textContent = on ? "Sign out" : "Edit";
+}
+
+function route() {
+  const v = location.hash.slice(1), id = ["notes", "lessons"].includes(v) ? v : "home";
+  document.querySelectorAll("section").forEach(s => { s.hidden = s.id !== id; });
+  document.querySelector(".wrap").style.justifyContent = id === "home" ? "center" : "flex-start";
+  document.querySelectorAll("#menu a").forEach(a => a.classList.toggle("cur", a.hash === "#" + id));
+  menu(false);
+}
+
+function menu(open) { $("#menu").hidden = !open; $("#burger").setAttribute("aria-expanded", open); }
+$("#burger").onclick = () => menu($("#menu").hidden);
+
+$("#title").oninput = e => { data.home.title = e.target.value; queue(); };
+$("#tag").oninput = e => { data.home.tag = e.target.value; queue(); };
+$("#msg").oninput = e => { data.home.msg = e.target.value; queue(); };
+document.querySelectorAll(".add").forEach(b => b.onclick = () => {
+  data[b.closest("section").id].unshift({ t: "", b: "", d: new Date().toISOString().slice(0, 10) });
+  render(); queue();
+});
+
+$("#edit").onclick = () => {
+  menu(false);
+  if (token) { ls.del("s"); token = null; render(); say(""); return; }
+  step = 1; $("#q").textContent = "Your email"; $("#em").hidden = false; $("#cd").hidden = true;
+  $("#cd").value = ""; $("#dm").textContent = ""; $("#go").textContent = "Send code"; $("#dlg").showModal();
+};
+$("#x").onclick = () => $("#dlg").close();
+$("#go").onclick = async () => {
+  if (step === 1) {
+    email = $("#em").value.trim().toLowerCase();
+    if (!email) return;
+    await api("/login", { email });
+    step = 2; $("#em").hidden = true; $("#cd").hidden = false;
+    $("#q").textContent = "Enter the code from your email";
+    $("#dm").textContent = "If this address can edit the page, a code is on its way.";
+    $("#go").textContent = "Sign in";
+  } else {
+    const r = await api("/verify", { email, code: $("#cd").value.trim() });
+    if (!r) { $("#dm").textContent = "That code didn’t work."; return; }
+    token = r.token; ls.set("s", token); $("#dlg").close(); render(); say("");
+  }
+};
+
+addEventListener("hashchange", route);
+(async () => {
+  const d = await api("/content");
+  if (d) data = { home: d.home || {}, notes: d.notes || [], lessons: d.lessons || [] };
+  render(); route();
+})();
+</script>
+</body>
+</html>
